@@ -23,6 +23,7 @@ import {
   NumberInputField,
   Progress,
   Select,
+  Switch,
   Textarea,
   Text,
   VStack,
@@ -32,6 +33,7 @@ import { formatCurrency } from '../utils/format';
 import { getPeriodEnd, getPeriodStart } from './BiWeeklyHours';
 import { parseReceiptText } from '../utils/receiptParser';
 import { palette } from '../theme/tokens';
+import { BREAKER_RATE, isBreakerShift } from '../utils/shiftMath';
 import TablesEditor, { getRecentSections, rowsForSave, rowsFromShift } from './TablesEditor';
 
 const FLOORS = ['Floor 1', 'Floor 2'];
@@ -74,6 +76,7 @@ function createEmptyForm(defaultJobId = '') {
     sales: '',
     tips: '',
     earnings: '',
+    isBreaker: false,
     floor: '',
     notes: '',
     tables: [],
@@ -280,6 +283,7 @@ function AddShiftDialog({
         sales: String(editingShift.sales ?? ''),
         tips: String(editingShift.tips ?? ''),
         earnings: String(editingShift.earnings ?? ''),
+        isBreaker: isBreakerShift(editingShift),
         floor: editingShift.floor || '',
         notes: editingShift.notes || '',
         tables: rowsFromShift(editingShift),
@@ -327,6 +331,13 @@ function AddShiftDialog({
         if (nextHours) {
           nextForm.hours = nextHours;
         }
+      }
+      // Breaker shifts: base pay follows hours × the breaker rate.
+      if (nextForm.isBreaker) {
+        const hours = Number(nextForm.hours) || 0;
+        nextForm.earnings = hours ? (hours * BREAKER_RATE).toFixed(2) : '';
+      } else if (field === 'isBreaker') {
+        nextForm.earnings = '';
       }
       return nextForm;
     });
@@ -524,8 +535,10 @@ function AddShiftDialog({
     }
   }
 
+  const canSave = Boolean(form.jobId && form.date && form.hours && (form.tips || form.isBreaker));
+
   function handleSave() {
-    if (!form.jobId || !form.date || !form.hours || !form.tips) {
+    if (!canSave) {
       return;
     }
 
@@ -537,7 +550,9 @@ function AddShiftDialog({
       hours: Number(form.hours) || 0,
       sales: Number(form.sales) || 0,
       tips: Number(form.tips) || 0,
-      earnings: Number(form.earnings) || 0,
+      earnings: form.isBreaker
+        ? Math.round((Number(form.hours) || 0) * BREAKER_RATE * 100) / 100
+        : Number(form.earnings) || 0,
       floor: form.floor,
       notes: form.notes.trim(),
       tables: rowsForSave(form.tables || []),
@@ -804,7 +819,7 @@ function AddShiftDialog({
                 </NumberInput>
               </FormControl>
 
-              <FormControl isRequired>
+              <FormControl isRequired={!form.isBreaker}>
                 <FormLabel>Tips</FormLabel>
                 <NumberInput
                   min={0}
@@ -833,18 +848,41 @@ function AddShiftDialog({
               </FormHelperText>
             </FormControl>
 
+            <FormControl display="flex" alignItems="center" justifyContent="space-between">
+              <Box>
+                <FormLabel htmlFor="breaker-shift" mb={0}>
+                  Breaker shift
+                </FormLabel>
+                <Text fontSize="sm" color={tokens.textMuted}>
+                  Paid {formatCurrency(BREAKER_RATE)}/hr instead of your regular rate
+                </Text>
+              </Box>
+              <Switch
+                id="breaker-shift"
+                colorScheme="green"
+                size="lg"
+                isChecked={form.isBreaker}
+                onChange={(event) => updateField('isBreaker', event.target.checked)}
+              />
+            </FormControl>
+
             <FormControl>
               <FormLabel>Base pay</FormLabel>
               <NumberInput
                 min={0}
                 precision={2}
                 value={form.earnings}
+                isReadOnly={form.isBreaker}
                 onChange={(value) => updateField('earnings', value)}
               >
                 <NumberInputField placeholder="Leave blank to use hourly rate" />
               </NumberInput>
               <FormHelperText color={tokens.textMuted}>
-                Suggested from settings: {formatCurrency(suggestedBasePay)}
+                {form.isBreaker
+                  ? `${Number(form.hours) || 0} hrs × ${formatCurrency(BREAKER_RATE)} = ${formatCurrency(
+                      (Number(form.hours) || 0) * BREAKER_RATE
+                    )}`
+                  : `Suggested from settings: ${formatCurrency(suggestedBasePay)}`}
               </FormHelperText>
             </FormControl>
 
@@ -894,7 +932,7 @@ function AddShiftDialog({
             color="white"
             _hover={{ bg: 'brand.600' }}
             onClick={handleSave}
-            isDisabled={!form.jobId || !form.date || !form.hours || !form.tips}
+            isDisabled={!canSave}
           >
             {editingShift ? 'Save changes' : 'Add shift'}
           </Button>

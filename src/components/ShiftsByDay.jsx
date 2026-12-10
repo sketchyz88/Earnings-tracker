@@ -15,6 +15,7 @@ import { ChevronDown, Pencil, Search, Trash2 } from 'lucide-react';
 import { formatCurrency, formatHours } from '../utils/format';
 import {
   formatShiftTime,
+  isBreakerShift,
   getBasePay,
   getGrossTips,
   getHours,
@@ -130,6 +131,7 @@ function ShiftRow({ isDarkMode, shift, settings, jobs, showJob, onEdit, onDelete
               {date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
             </Text>
             {jobName ? <Tag isDarkMode={isDarkMode}>{jobName}</Tag> : null}
+            {isBreakerShift(shift) ? <Tag isDarkMode={isDarkMode} tone="accent">Breaker</Tag> : null}
             {shift.floor ? <Tag isDarkMode={isDarkMode} tone="accent">{shift.floor}</Tag> : null}
             {section.length ? (
               <Tag isDarkMode={isDarkMode}>Tables {formatSection(section)}</Tag>

@@ -23,6 +23,19 @@ export function getNetTips(shift, settings) {
   return getGrossTips(shift) - getTipOut(shift, settings);
 }
 
+/** Breaker shifts pay a flat hourly rate instead of the regular wage. */
+export const BREAKER_RATE = 42;
+
+/**
+ * A breaker shift is saved as base pay = hours × BREAKER_RATE, so it works
+ * everywhere base pay is already used. This spots those shifts again.
+ */
+export function isBreakerShift(shift) {
+  const hours = getHours(shift);
+  const earnings = Number(shift?.earnings) || 0;
+  return hours > 0 && Math.abs(earnings - hours * BREAKER_RATE) < 0.01;
+}
+
 export function getBasePay(shift, settings) {
   const explicit = Number(shift?.earnings);
   if (Number.isFinite(explicit) && explicit > 0) {

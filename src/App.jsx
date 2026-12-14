@@ -23,6 +23,7 @@ import {
   extendTheme,
 } from '@chakra-ui/react';
 import {
+  Banknote,
   BarChart3,
   CalendarDays,
   CalendarRange,
@@ -451,6 +452,7 @@ function normalizeShiftRow(shiftRow, jobs) {
     hours: Number(shiftRow.hours) || 0,
     sales: Number(shiftRow.sales) || 0,
     tips: Number(shiftRow.tips) || 0,
+    cashTips: Number(shiftRow.cash_tips) || 0,
     earnings: Number(shiftRow.earnings) || 0,
     floor: shiftRow.floor || '',
     notes: shiftRow.notes || '',
@@ -469,6 +471,7 @@ function serializeShift(shift, userId) {
     hours: Number(shift.hours) || 0,
     sales: Number(shift.sales) || 0,
     tips: Number(shift.tips) || 0,
+    cash_tips: Number(shift.cashTips) || 0,
     earnings: Number(shift.earnings) || 0,
     floor: shift.floor || null,
     notes: shift.notes || '',
@@ -1829,6 +1832,7 @@ function App() {
         'Net Tips',
         'Base Pay',
         'Total Take Home',
+        'Cash Tips',
         'Floor',
         'Tables',
         'Notes',
@@ -1852,6 +1856,7 @@ function App() {
           netTips.toFixed(2),
           basePay.toFixed(2),
           (netTips + basePay).toFixed(2),
+          (Number(shift.cashTips) || 0).toFixed(2),
           shift.floor || '',
           (shift.tables || [])
             .map((entry) => `${entry.table}: $${(Number(entry.tip) || 0).toFixed(2)} on $${(Number(entry.sales) || 0).toFixed(2)}`)
@@ -2544,6 +2549,14 @@ function App() {
                       accent={ACCENTS.positive}
                     />
                   )}
+                  <SummaryCard
+                    icon={Banknote}
+                    isDarkMode={isDarkMode}
+                    label="Cash tips this period"
+                    value={formatCurrency(payPeriodStats.cashTips || 0)}
+                    helper="Tracked separately. Not part of your check or take-home."
+                    accent={ACCENTS.positive}
+                  />
                   <SummaryCard
                     icon={Wallet}
                     isDarkMode={isDarkMode}

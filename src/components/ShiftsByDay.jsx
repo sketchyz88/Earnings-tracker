@@ -15,6 +15,7 @@ import { ChevronDown, Pencil, Search, Trash2 } from 'lucide-react';
 import { formatCurrency, formatHours } from '../utils/format';
 import {
   formatShiftTime,
+  getCashTips,
   isBreakerShift,
   getBasePay,
   getGrossTips,
@@ -77,6 +78,7 @@ function ShiftRow({ isDarkMode, shift, settings, jobs, showJob, onEdit, onDelete
   const netTips = getNetTips(shift, settings);
   const basePay = getBasePay(shift, settings);
   const takeHome = getTakeHome(shift, settings);
+  const cashTips = getCashTips(shift);
   const timeLabel = formatShiftTime(shift);
   const jobName = showJob ? getJobName(shift.jobId, jobs) : '';
   const tipPercent = sales > 0 ? (tips / sales) * 100 : 0;
@@ -162,6 +164,11 @@ function ShiftRow({ isDarkMode, shift, settings, jobs, showJob, onEdit, onDelete
           <Text fontSize="12px" color={tokens.textSubtle} data-numeric>
             {formatCurrency(netTips)} net tips
           </Text>
+          {cashTips > 0 ? (
+            <Text fontSize="12px" fontWeight={600} color={ACCENTS.positive} data-numeric>
+              + {formatCurrency(cashTips)} cash
+            </Text>
+          ) : null}
         </Box>
 
         <Box
@@ -190,6 +197,9 @@ function ShiftRow({ isDarkMode, shift, settings, jobs, showJob, onEdit, onDelete
             <BreakdownItem tokens={tokens} label="Tip-out" value={`−${formatCurrency(tipOut)}`} color={ACCENTS.negative} />
             <BreakdownItem tokens={tokens} label="Net tips" value={formatCurrency(netTips)} />
             <BreakdownItem tokens={tokens} label="Base pay" value={formatCurrency(basePay)} />
+            {cashTips > 0 ? (
+              <BreakdownItem tokens={tokens} label="Cash (not on check)" value={formatCurrency(cashTips)} />
+            ) : null}
             <BreakdownItem
               tokens={tokens}
               label="Per hour"

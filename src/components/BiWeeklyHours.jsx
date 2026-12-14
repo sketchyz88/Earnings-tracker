@@ -101,6 +101,7 @@ export function buildPeriodSummary(periodStart, periodShifts, hourlyRate, tipOut
   const sales = periodShifts.reduce((sum, shift) => sum + (Number(shift.sales) || 0), 0);
   const tips = periodShifts.reduce((sum, shift) => sum + (Number(shift.tips) || 0), 0);
   const tipOut = sales * (tipOutRate / 100);
+  const cashTips = periodShifts.reduce((sum, shift) => sum + (Number(shift.cashTips) || 0), 0);
   const basePay = periodShifts.reduce((sum, shift) => {
     const explicit = Number(shift.earnings);
     if (Number.isFinite(explicit) && explicit > 0) {
@@ -125,6 +126,7 @@ export function buildPeriodSummary(periodStart, periodShifts, hourlyRate, tipOut
     netTips: Number((tips - tipOut).toFixed(2)),
     basePay: Number(basePay.toFixed(2)),
     totalTakeHome: Number((tips - tipOut + basePay).toFixed(2)),
+    cashTips: Number(cashTips.toFixed(2)),
     shifts: periodShifts.length,
   };
 }

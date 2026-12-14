@@ -75,6 +75,7 @@ function createEmptyForm(defaultJobId = '') {
     hours: '',
     sales: '',
     tips: '',
+    cashTips: '',
     earnings: '',
     isBreaker: false,
     floor: '',
@@ -282,6 +283,7 @@ function AddShiftDialog({
         hours: String(editingShift.hours ?? ''),
         sales: String(editingShift.sales ?? ''),
         tips: String(editingShift.tips ?? ''),
+        cashTips: editingShift.cashTips ? String(editingShift.cashTips) : '',
         earnings: String(editingShift.earnings ?? ''),
         isBreaker: isBreakerShift(editingShift),
         floor: editingShift.floor || '',
@@ -550,6 +552,7 @@ function AddShiftDialog({
       hours: Number(form.hours) || 0,
       sales: Number(form.sales) || 0,
       tips: Number(form.tips) || 0,
+      cashTips: Number(form.cashTips) || 0,
       earnings: form.isBreaker
         ? Math.round((Number(form.hours) || 0) * BREAKER_RATE * 100) / 100
         : Number(form.earnings) || 0,
@@ -831,6 +834,21 @@ function AddShiftDialog({
                 </NumberInput>
               </FormControl>
             </HStack>
+
+            <FormControl>
+              <FormLabel>Cash tips</FormLabel>
+              <NumberInput
+                min={0}
+                precision={2}
+                value={form.cashTips}
+                onChange={(value) => updateField('cashTips', value)}
+              >
+                <NumberInputField placeholder="0.00" />
+              </NumberInput>
+              <FormHelperText color={tokens.textMuted}>
+                Just for tracking. Cash isn't added to your check or take-home.
+              </FormHelperText>
+            </FormControl>
 
             <FormControl>
               <FormLabel>Sales</FormLabel>

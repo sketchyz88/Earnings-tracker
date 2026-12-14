@@ -11,6 +11,11 @@ export function getGrossTips(shift) {
   return Number(shift?.tips) || 0;
 }
 
+/** Cash tips are tracked separately and never count toward the check. */
+export function getCashTips(shift) {
+  return Number(shift?.cashTips) || 0;
+}
+
 export function getHours(shift) {
   return Number(shift?.hours) || 0;
 }

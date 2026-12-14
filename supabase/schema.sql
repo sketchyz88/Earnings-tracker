@@ -58,6 +58,10 @@ alter table public.shifts
 alter table public.shifts
   add column if not exists tables jsonb not null default '[]'::jsonb;
 
+-- Cash tips: tracked per shift, never part of the check / take-home.
+alter table public.shifts
+  add column if not exists cash_tips numeric not null default 0;
+
 create index if not exists shifts_user_id_shift_date_idx
   on public.shifts (user_id, shift_date desc, created_at desc);
 

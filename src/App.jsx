@@ -461,8 +461,26 @@ function normalizeShiftRow(shiftRow, jobs) {
   };
 }
 
+// Set once the database turns out not to have the shifts.cash_tips column,
+// so saves keep working (without cash) until that column is added.
+let cashTipsColumnMissing = false;
+
+function isMissingCashColumnError(error) {
+  return /cash_tips/i.test(`${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`);
+}
+
+/** Run a shift write; if it fails only because cash_tips is missing, retry without it. */
+async function runShiftWrite(buildQuery) {
+  const result = await buildQuery();
+  if (result.error && !cashTipsColumnMissing && isMissingCashColumnError(result.error)) {
+    cashTipsColumnMissing = true;
+    return buildQuery();
+  }
+  return result;
+}
+
 function serializeShift(shift, userId) {
-  return {
+  const row = {
     id: shift.id || crypto.randomUUID(),
     user_id: userId,
     shift_date: shift.date,
@@ -478,6 +496,10 @@ function serializeShift(shift, userId) {
     job_id: shift.jobId || null,
     tables: Array.isArray(shift.tables) ? shift.tables : [],
   };
+  if (cashTipsColumnMissing) {
+    delete row.cash_tips;
+  }
+  return row;
 }
 
 function serializeSettings(settings, userId, profileName) {
@@ -1531,23 +1553,18 @@ function App() {
     if (isCloudMode) {
       try {
         setCloudError('');
-        const payload = serializeShift(
-          {
-            ...shiftInput,
-            id: editingShift?.id,
-          },
-          session.user.id
-        );
-
-        const query = editingShift
-          ? supabase
-              .from('shifts')
-              .update(payload)
-              .eq('id', editingShift.id)
-              .eq('user_id', session.user.id)
-          : supabase.from('shifts').insert(payload);
-
-        const { data, error } = await query.select().single();
+        const shiftId = editingShift?.id || crypto.randomUUID();
+        const { data, error } = await runShiftWrite(() => {
+          const payload = serializeShift({ ...shiftInput, id: shiftId }, session.user.id);
+          const query = editingShift
+            ? supabase
+                .from('shifts')
+                .update(payload)
+                .eq('id', editingShift.id)
+                .eq('user_id', session.user.id)
+            : supabase.from('shifts').insert(payload);
+          return query.select().single();
+        });
 
         if (error) {
           throw error;
@@ -1603,17 +1620,17 @@ function App() {
       try {
         setCloudError('');
 
-        const payload = shiftInputs.map((shiftInput) =>
-          serializeShift(
-            {
-              ...shiftInput,
-              id: crypto.randomUUID(),
-            },
-            session.user.id
-          )
+        const ids = shiftInputs.map(() => crypto.randomUUID());
+        const { data, error } = await runShiftWrite(() =>
+          supabase
+            .from('shifts')
+            .insert(
+              shiftInputs.map((shiftInput, index) =>
+                serializeShift({ ...shiftInput, id: ids[index] }, session.user.id)
+              )
+            )
+            .select()
         );
-
-        const { data, error } = await supabase.from('shifts').insert(payload).select();
 
         if (error) {
           throw error;
@@ -1722,11 +1739,13 @@ function App() {
       try {
         setCloudError('');
 
-        const { data, error } = await supabase
-          .from('shifts')
-          .insert(serializeShift(lastDeletedShift, session.user.id))
-          .select()
-          .single();
+        const { data, error } = await runShiftWrite(() =>
+          supabase
+            .from('shifts')
+            .insert(serializeShift(lastDeletedShift, session.user.id))
+            .select()
+            .single()
+        );
 
         if (error) {
           throw error;

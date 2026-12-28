@@ -264,6 +264,8 @@ function AddShiftDialog({
   const tokens = palette(isDarkMode);
   const [form, setForm] = useState(() => createEmptyForm(defaultJobId));
   const [isScanning, setIsScanning] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const isSavingRef = useRef(false);
   const [scanProgress, setScanProgress] = useState(0);
   const [scanStatus, setScanStatus] = useState('');
   const [scanError, setScanError] = useState('');
@@ -539,12 +541,15 @@ function AddShiftDialog({
 
   const canSave = Boolean(form.jobId && form.date && form.hours && (form.tips || form.isBreaker));
 
-  function handleSave() {
-    if (!canSave) {
+  async function handleSave() {
+    // Ignore extra taps while a save is in flight, so a shift is saved once.
+    if (!canSave || isSavingRef.current) {
       return;
     }
-
-    onSave({
+    isSavingRef.current = true;
+    setIsSaving(true);
+    try {
+      await onSave({
       jobId: form.jobId || defaultJobId,
       date: form.date,
       startTime: form.startTime,
@@ -559,7 +564,11 @@ function AddShiftDialog({
       floor: form.floor,
       notes: form.notes.trim(),
       tables: rowsForSave(form.tables || []),
-    });
+      });
+    } finally {
+      isSavingRef.current = false;
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -950,7 +959,8 @@ function AddShiftDialog({
             color="white"
             _hover={{ bg: 'brand.600' }}
             onClick={handleSave}
-            isDisabled={!canSave}
+            isDisabled={!canSave || isSaving}
+            isLoading={isSaving}
           >
             {editingShift ? 'Save changes' : 'Add shift'}
           </Button>

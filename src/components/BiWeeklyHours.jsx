@@ -78,8 +78,11 @@ export function getPeriodStart(date, settings) {
   const normalizedDate = startOfDay(date);
   const { payPeriodLengthDays, payPeriodAnchorDate } = normalizePayPeriodSettings(settings);
   const anchorDate = startOfDay(new Date(`${payPeriodAnchorDate}T00:00:00`));
+  // Count calendar days in UTC so a daylight-saving change (a 23- or 25-hour
+  // day) can't push a shift into the wrong pay period.
+  const toUtcDay = (value) => Date.UTC(value.getFullYear(), value.getMonth(), value.getDate());
   const millisecondsPerDay = 24 * 60 * 60 * 1000;
-  const diffDays = Math.floor((normalizedDate.getTime() - anchorDate.getTime()) / millisecondsPerDay);
+  const diffDays = Math.round((toUtcDay(normalizedDate) - toUtcDay(anchorDate)) / millisecondsPerDay);
   const cycleIndex = Math.floor(diffDays / payPeriodLengthDays);
   const periodStart = new Date(anchorDate);
   periodStart.setDate(periodStart.getDate() + cycleIndex * payPeriodLengthDays);
